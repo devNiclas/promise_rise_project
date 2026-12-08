@@ -104,8 +104,8 @@ Type:"""
             label_scores = []
 
             for label in labels:
-                # Score the complete label, including labels that tokenize into
-                # multiple pieces, and normalize so label length is not favored.
+
+               
                 label_ids = self.tokenizer.encode(
                     " " + label, add_special_tokens=False
                 )
@@ -128,13 +128,14 @@ Type:"""
             scores_tensor = torch.tensor(label_scores, device=self.device)
             probabilities = F.softmax(scores_tensor, dim=0)
             max_prob, best_index = torch.max(probabilities, dim=0)
+            entropy = -torch.sum(probabilities * torch.log(probabilities + 1e-12)).item()
 
             best_label = labels[best_index.item()]
             msp_confidence = max_prob.item()
 
             prob_list = probabilities.tolist()
             all_probabilities = {label: prob for label, prob in zip(labels, prob_list)}
-            return best_label, msp_confidence, all_probabilities
+            return best_label, msp_confidence, entropy, all_probabilities
 
 
                     
