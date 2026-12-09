@@ -45,38 +45,36 @@ label_mapping = {
     "Portability": "PO"
 }
 
+def main():
+    classifier = RequirementClassifierModel()
+    test_df = pd.read_csv(INPUT_FILE)
 
-classifier = RequirementClassifierModel()
-test_df = pd.read_csv(INPUT_FILE)
+    print("Running logit-based classification...")
 
-print("Running logit-based classification...")
+    results = []
 
+    for index, row in tqdm(test_df.iterrows(), total=len(test_df), desc="Classifying requirements"):
+        requirement_text = row['RequirementText']
+        true_label = row['_class_']
 
+        predicted_label, msp_confidence, entropy, all_probabilities = classifier.classify_logits(requirement_text, LABELS)
+        predicted_label_mapped = label_mapping.get(predicted_label, predicted_label)
 
-results = []
+        results.append({
+            "RequirementText": requirement_text,
+            "TrueLabel": true_label,
+            "PredictedLabel": predicted_label_mapped,
+            "PredictedLabelText": predicted_label,
+            "Confidence": msp_confidence,
+            "Entropy": entropy,
+            "AllProbabilities": json.dumps(all_probabilities)
+        })
 
-for index, row in tqdm(test_df.iterrows(), total=len(test_df), desc="Classifying requirements"):
-    requirement_text = row['RequirementText']
-    true_label = row['_class_']
+    df_results = pd.DataFrame(results)
+    df_results.to_csv(OUTPUT_FILE, index=False)
 
-
-
-    predicted_label, msp_confidence, entropy, all_probabilities = classifier.classify_logits(requirement_text, LABELS)
-    predicted_label_mapped = label_mapping.get(predicted_label, predicted_label)
-
-    results.append({
-        "RequirementText": requirement_text,
-        "TrueLabel": true_label,
-        "PredictedLabel": predicted_label_mapped,
-        "PredictedLabelText": predicted_label,
-        "Confidence": msp_confidence,
-        "Entropy": entropy,
-        "AllProbabilities": json.dumps(all_probabilities)
-    })
+    print(f"Classification completed. Results saved to {OUTPUT_FILE}.")
 
 
-    
-df_results = pd.DataFrame(results)
-df_results.to_csv(OUTPUT_FILE, index=False)
-
-print(f"Classification completed. Results saved to {OUTPUT_FILE}.")
+if __name__ == "__main__":
+    main()
