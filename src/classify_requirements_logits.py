@@ -9,7 +9,8 @@ except ModuleNotFoundError:
 
 
 INPUT_FILE = "data/processed/val.csv"
-OUTPUT_FILE = "outputs/validation_classification_logits_results.csv"
+OUTPUT_FILE = "outputs/finetuned/lora_validation_classification_logits_results.csv"
+ADAPTER_PATH = "checkpoints/qwen2_1.5b_lora_val_run1/adapter"
 
 
 
@@ -44,9 +45,11 @@ label_mapping = {
     "Fault Tolerance": "FT",
     "Portability": "PO"
 }
+SHORT_LABELS = list(label_mapping.values())
+reverse_label_mapping = {v: k for k, v in label_mapping.items()}
 
 def main():
-    classifier = RequirementClassifierModel()
+    classifier = RequirementClassifierModel(adapter_path=ADAPTER_PATH)
     test_df = pd.read_csv(INPUT_FILE)
 
     print("Running logit-based classification...")
@@ -57,14 +60,14 @@ def main():
         requirement_text = row['RequirementText']
         true_label = row['_class_']
 
-        predicted_label, msp_confidence, entropy, all_probabilities = classifier.classify_logits(requirement_text, LABELS)
-        predicted_label_mapped = label_mapping.get(predicted_label, predicted_label)
+        predicted_code, msp_confidence, entropy, all_probabilities = classifier.classify_logits(requirement_text, SHORT_LABELS)
+        predicted_label_text = reverse_label_mapping.get(predicted_code, predicted_code)
 
         results.append({
             "RequirementText": requirement_text,
             "TrueLabel": true_label,
-            "PredictedLabel": predicted_label_mapped,
-            "PredictedLabelText": predicted_label,
+            "PredictedLabel": predicted_code,
+            "PredictedLabelText": predicted_label_text,
             "Confidence": msp_confidence,
             "Entropy": entropy,
             "AllProbabilities": json.dumps(all_probabilities)

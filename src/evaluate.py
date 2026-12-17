@@ -6,10 +6,10 @@ import torch
 from torchmetrics.classification import MulticlassCalibrationError
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, classification_report
 
-from src.classify_requirements_logits import LABELS, label_mapping
+from src.classify_requirements_logits import LABELS, SHORT_LABELS, label_mapping
 
-INPUT_FILE = "outputs/validation_classification_logits_results.csv"
-OUTPUT_FILE = "outputs/qwen_validation_logits_accuracy_f1_metrics.csv"
+INPUT_FILE = "outputs/finetuned/lora_validation_classification_logits_results.csv"
+OUTPUT_FILE = "outputs/finetuned/qwen_lora_validation_logits_accuracy_f1_metrics.csv"
 
 df_data = pd.read_csv(INPUT_FILE)
 
@@ -40,7 +40,7 @@ label_to_idx = {short_lbl: idx for idx, short_lbl in enumerate(mapped_labels)}
 probabilities_list = []
 for p in raw_probs:
     if isinstance(p, dict):
-        probabilities_list.append([p.get(full_lbl, 0.0) for full_lbl in LABELS])
+        probabilities_list.append([p.get(short_lbl, 0.0) for short_lbl in SHORT_LABELS])
     else:
         probabilities_list.append(p)
 
@@ -108,7 +108,7 @@ print(f"Summary of metrics saved to {OUTPUT_FILE}.")
 
 report_dict = classification_report(true_labels, predicted_labels, zero_division=0, output_dict=True)
 df_per_class = pd.DataFrame(report_dict).transpose()
-per_class_output_file = "outputs/qwen_validation_logits_per_class_metrics.csv"
+per_class_output_file = "outputs/finetuned/qwen_lora_validation_logits_per_class_metrics.csv"
 df_per_class.to_csv(per_class_output_file)
 print(f"Per-class metrics saved to {per_class_output_file}.")
 
@@ -116,7 +116,7 @@ print(f"Per-class metrics saved to {per_class_output_file}.")
 cm = confusion_matrix(true_labels, predicted_labels)
 unique_labels = sorted(list(set(true_labels)))
 df_cm = pd.DataFrame(cm, index=unique_labels, columns=unique_labels)
-cm_output_file = "outputs/qwen_validation_logits_confusion_matrix.csv"
+cm_output_file = "outputs/finetuned/qwen_lora_validation_logits_confusion_matrix.csv"
 df_cm.to_csv(cm_output_file)
 print(f"Confusion matrix saved to {cm_output_file}.")
 

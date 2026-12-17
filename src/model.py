@@ -3,10 +3,16 @@ import re
 import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import PeftModel
 
 
 class RequirementClassifierModel:
-    def __init__(self, base_url="http://localhost:8080/v1", model_name="Qwen/Qwen2-1.5B"):
+    def __init__(
+            self,
+            base_url="http://localhost:8080/v1",
+            model_name="Qwen/Qwen2-1.5B",
+            adapter_path: str | None = None,
+        ):
         self.client = OpenAI(
             base_url=base_url,
             api_key="blank",
@@ -14,9 +20,14 @@ class RequirementClassifierModel:
         self.model_name = model_name
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        dtype = torch.float16 if self.device == "cuda" else torch.float32
         print("Loading local model for logits...")
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForCausalLM.from_pretrained(model_name)
+        self.model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=dtype)
+        if adapter_path:
+            print(f"Loading LoRA adapter from {adapter_path}...")
+            self.model = PeftModel.from_pretrained(self.model, adapter_path)
+        
         self.model.to(self.device)
         self.model.eval()
 
@@ -107,7 +118,7 @@ Type:"""
 
                
                 label_ids = self.tokenizer.encode(
-                    " " + label, add_special_tokens=False
+                     label, add_special_tokens=False
                 )
                 if not label_ids:
                     raise ValueError(f"Label cannot be tokenized: {label!r}")
